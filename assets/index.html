@@ -1,0 +1,1475 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="referrer" content="no-referrer">
+  <title>LanDrop · 局域网文件共享</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <style>
+    :root {
+      --bg: #f3f6fa;
+      --surface: #ffffff;
+      --surface-soft: #f7f9fc;
+      --ink: #102033;
+      --muted: #64748b;
+      --faint: #94a3b8;
+      --line: #e4e9f0;
+      --line-strong: #cfd8e3;
+      --accent: #0f766e;
+      --accent-deep: #0b5c56;
+      --accent-soft: #e5f4f1;
+      --amber: #b45309;
+      --amber-soft: #fff5e5;
+      --danger: #b91c1c;
+      --danger-soft: #fef1f1;
+      --shadow-sm: 0 2px 8px rgba(16, 32, 51, .05);
+      --shadow-md: 0 14px 38px rgba(16, 32, 51, .09);
+      --shadow-lg: 0 28px 80px rgba(16, 32, 51, .22);
+      --radius: 20px;
+      color-scheme: light;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { min-height: 100%; scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background:
+        radial-gradient(820px 420px at 8% -8%, #d9f2ec 0, rgba(217, 242, 236, 0) 65%),
+        radial-gradient(760px 420px at 98% 0%, #e0eafe 0, rgba(224, 234, 254, 0) 60%),
+        var(--bg);
+      font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      font-size: 15px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    body.modal-open { overflow: hidden; }
+    button, input { font: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    button { color: inherit; }
+    a { color: inherit; }
+    ::selection { background: #b7e6df; color: #062a27; }
+    :focus-visible { outline: 3px solid rgba(15, 118, 110, .38); outline-offset: 2px; }
+    .icon { display: inline-flex; width: 20px; height: 20px; flex: 0 0 auto; align-items: center; justify-content: center; }
+    .icon svg { display: block; width: 100%; height: 100%; }
+
+    .page-shell { width: min(1120px, calc(100% - 48px)); margin: 0 auto; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      min-height: 84px;
+      padding-top: 8px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      color: inherit;
+      text-decoration: none;
+      border-radius: 14px;
+    }
+    .brand-mark {
+      display: grid;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      color: #fff;
+      background: linear-gradient(145deg, #14988d 0%, #0b5f59 100%);
+      border-radius: 13px;
+      box-shadow: 0 8px 18px rgba(15, 118, 110, .24), inset 0 1px 0 rgba(255, 255, 255, .28);
+    }
+    .brand-mark svg { width: 26px; height: 26px; }
+    .brand-copy { display: flex; flex-direction: column; line-height: 1.15; }
+    .brand-copy strong { font-size: 20px; letter-spacing: -.025em; font-weight: 750; }
+    .brand-copy small { margin-top: 5px; font-size: 11px; letter-spacing: .12em; color: var(--muted); }
+    .top-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 36px;
+      padding: 0 13px;
+      font-size: 12.5px;
+      font-weight: 650;
+      color: #236055;
+      background: rgba(255, 255, 255, .68);
+      border: 1px solid rgba(15, 118, 110, .14);
+      border-radius: 999px;
+      backdrop-filter: blur(10px);
+    }
+    .status-pill i { width: 8px; height: 8px; background: #16a37a; border-radius: 50%; box-shadow: 0 0 0 4px rgba(22, 163, 122, .12); }
+    .status-pill.offline { color: var(--danger); border-color: rgba(185, 28, 28, .16); }
+    .status-pill.offline i { background: #dc2626; box-shadow: 0 0 0 4px rgba(220, 38, 38, .1); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 40px;
+      padding: 0 15px;
+      color: var(--ink);
+      font-weight: 650;
+      font-size: 13.5px;
+      line-height: 1;
+      white-space: nowrap;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease, background .16s ease;
+    }
+    .btn:hover { border-color: var(--line-strong); box-shadow: 0 5px 15px rgba(16, 32, 51, .08); transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+    .btn:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; transform: none; }
+    .btn.ghost { background: rgba(255, 255, 255, .62); backdrop-filter: blur(10px); }
+    .btn.subtle { background: var(--surface-soft); box-shadow: none; }
+    .btn.subtle:hover { background: var(--surface); }
+    .btn.primary { color: #fff; background: var(--accent); border-color: var(--accent); box-shadow: 0 8px 18px rgba(15, 118, 110, .22); }
+    .btn.primary:hover { background: var(--accent-deep); border-color: var(--accent-deep); box-shadow: 0 10px 24px rgba(15, 118, 110, .28); }
+    .btn.danger-quiet { color: var(--danger); background: transparent; border-color: transparent; box-shadow: none; }
+    .btn.danger-quiet:hover { background: var(--danger-soft); border-color: rgba(185, 28, 28, .12); }
+    .btn.small { min-height: 34px; padding: 0 11px; font-size: 12.5px; border-radius: 10px; }
+    .btn .icon { width: 17px; height: 17px; }
+
+    main { padding-bottom: 34px; }
+    .view { animation: view-in .28s ease both; }
+    @keyframes view-in { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+
+    .hero { padding: 58px 0 40px; max-width: 760px; }
+    .eyebrow { margin: 0 0 14px; color: var(--accent); font-size: 11px; font-weight: 800; letter-spacing: .17em; text-transform: uppercase; }
+    .hero h1 { margin: 0; font-size: clamp(38px, 5.8vw, 62px); font-weight: 790; letter-spacing: -.055em; line-height: 1.08; }
+    .hero h1 span {
+      color: var(--accent);
+      background: linear-gradient(112deg, #0d766e 15%, #1b8fa0 75%, #2563a6 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero .lead { margin: 20px 0 0; max-width: 540px; color: var(--muted); font-size: 16.5px; line-height: 1.8; }
+    .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 4px 2px 16px; }
+    .section-head h2 { margin: 0; font-size: 19px; font-weight: 750; letter-spacing: -.02em; }
+    .section-head > span { color: var(--muted); font-size: 13px; }
+    .section-head.compact { margin-bottom: 10px; }
+    .section-head.compact h3 { margin: 0; font-size: 15px; }
+
+    .share-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 16px; }
+    .share-card {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      width: 100%;
+      min-height: 108px;
+      padding: 20px;
+      text-align: left;
+      background: rgba(255, 255, 255, .86);
+      border: 1px solid rgba(215, 224, 235, .9);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+    }
+    .share-card:hover { border-color: rgba(15, 118, 110, .36); box-shadow: var(--shadow-md); transform: translateY(-3px); }
+    .share-card-icon {
+      display: grid;
+      width: 54px;
+      height: 54px;
+      flex: 0 0 auto;
+      place-items: center;
+      color: var(--accent);
+      background: linear-gradient(145deg, #e9f8f5, #d8f0eb);
+      border-radius: 16px;
+    }
+    .share-card-icon .icon { width: 29px; height: 29px; }
+    .share-card-copy { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 5px; }
+    .share-card-name { overflow: hidden; font-size: 16px; font-weight: 740; letter-spacing: -.015em; text-overflow: ellipsis; white-space: nowrap; }
+    .share-card-meta { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12.5px; }
+    .tag { display: inline-flex; align-items: center; padding: 2px 8px; font-size: 11px; font-weight: 700; color: var(--muted); background: var(--surface-soft); border: 1px solid var(--line); border-radius: 999px; }
+    .tag.writable { color: var(--accent-deep); background: var(--accent-soft); border-color: rgba(15, 118, 110, .13); }
+    .tag.warn { color: var(--amber); background: var(--amber-soft); border-color: rgba(180, 83, 9, .14); }
+    .share-card-arrow { display: grid; width: 30px; height: 30px; flex: 0 0 auto; place-items: center; color: var(--faint); border-radius: 50%; transition: color .18s ease, background .18s ease, transform .18s ease; }
+    .share-card:hover .share-card-arrow { color: var(--accent); background: var(--accent-soft); transform: translateX(2px); }
+    .empty-card {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      padding: 28px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, .6);
+      border: 1px dashed var(--line-strong);
+      border-radius: var(--radius);
+    }
+    .empty-card .icon { width: 34px; height: 34px; color: var(--faint); }
+    .empty-card strong { display: block; margin-bottom: 3px; color: var(--ink); font-size: 15px; }
+    .empty-card p { margin: 0; font-size: 13px; }
+    .hint-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      margin-top: 24px;
+      padding: 19px 22px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, .48);
+      border: 1px solid rgba(215, 224, 235, .68);
+      border-radius: 16px;
+      font-size: 13px;
+    }
+    .hint-card .icon { color: var(--accent); margin-top: 1px; }
+    .hint-card strong { display: block; margin-bottom: 2px; color: var(--ink); font-size: 13.5px; }
+    .hint-card p { margin: 0; }
+
+    .browser-head { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 28px 0 18px; }
+    .browser-title-wrap { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 180px; }
+    .browser-folder { display: grid; width: 44px; height: 44px; place-items: center; color: var(--accent); background: var(--accent-soft); border-radius: 13px; }
+    .browser-folder .icon { width: 25px; height: 25px; }
+    .browser-title-wrap h1 { margin: 0; overflow: hidden; font-size: 24px; line-height: 1.2; font-weight: 760; letter-spacing: -.035em; text-overflow: ellipsis; white-space: nowrap; }
+    .browser-title-wrap p { margin: 4px 0 0; color: var(--muted); font-size: 12.5px; }
+    .browser-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .breadcrumbs { display: flex; align-items: center; gap: 4px; min-height: 34px; margin-bottom: 14px; overflow-x: auto; scrollbar-width: thin; white-space: nowrap; }
+    .crumb { padding: 5px 9px; color: var(--muted); font-size: 13px; font-weight: 600; background: transparent; border: 0; border-radius: 8px; cursor: pointer; }
+    .crumb:hover { color: var(--ink); background: rgba(255, 255, 255, .8); }
+    .crumb.current { color: var(--ink); }
+    .crumb-sep { color: #b3bfcd; font-size: 13px; user-select: none; }
+    .notice { display: flex; align-items: center; gap: 9px; margin-bottom: 12px; padding: 10px 14px; font-size: 12.5px; border-radius: 12px; }
+    .notice.readonly { color: var(--amber); background: var(--amber-soft); border: 1px solid rgba(180, 83, 9, .12); }
+    .notice .icon { width: 17px; height: 17px; }
+    .file-panel { overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-md); }
+    .file-head, .file-row { display: grid; grid-template-columns: minmax(0, 1fr) 112px 164px 40px; align-items: center; column-gap: 12px; padding: 0 20px; }
+    .file-head { min-height: 44px; color: var(--faint); font-size: 11px; font-weight: 750; letter-spacing: .06em; background: var(--surface-soft); border-bottom: 1px solid var(--line); }
+    .file-row { min-height: 66px; border-bottom: 1px solid #eff2f6; transition: background .13s ease; }
+    .file-row:last-child { border-bottom: 0; }
+    .file-row:hover { background: #f9fbfd; }
+    .file-name {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      max-width: 100%;
+      padding: 6px 3px;
+      text-align: left;
+      text-decoration: none;
+      background: transparent;
+      border: 0;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+    .file-name-text { overflow: hidden; font-size: 14px; font-weight: 620; line-height: 1.45; text-overflow: ellipsis; white-space: nowrap; }
+    .file-name:hover .file-name-text { color: var(--accent); }
+    .file-icon { display: grid; width: 36px; height: 36px; flex: 0 0 auto; place-items: center; border-radius: 10px; }
+    .file-icon .icon { width: 22px; height: 22px; }
+    .file-icon.folder { color: #0f766e; background: var(--accent-soft); }
+    .file-icon.kind-file { color: #64748b; background: #eff3f8; }
+    .file-icon.kind-image { color: #c2710b; background: #fff3de; }
+    .file-icon.kind-video { color: #7c3aed; background: #f2edff; }
+    .file-icon.kind-audio { color: #be185d; background: #fdf0f5; }
+    .file-icon.kind-pdf { color: #c2410c; background: #ffefe7; }
+    .file-icon.kind-archive { color: #a16207; background: #fcf5dc; }
+    .file-icon.kind-doc { color: #1d4ed8; background: #ecf3ff; }
+    .file-icon.kind-code { color: #0f766e; background: #e7f5f3; }
+    .file-size, .file-modified { overflow: hidden; color: var(--muted); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .file-tail { display: flex; justify-content: flex-end; }
+    .tail-icon { display: grid; width: 32px; height: 32px; place-items: center; color: var(--faint); border-radius: 9px; text-decoration: none; }
+    .tail-icon:hover { color: var(--accent); background: var(--accent-soft); }
+    .tail-icon .icon { width: 18px; height: 18px; }
+    .loading, .empty-folder, .file-error { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 250px; padding: 30px; color: var(--muted); text-align: center; font-size: 13px; }
+    .loading { flex-direction: row; }
+    .spinner { display: inline-block; width: 17px; height: 17px; flex: 0 0 auto; border: 2px solid rgba(15, 118, 110, .2); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .empty-folder .icon { width: 46px; height: 46px; color: #b9c6d4; }
+    .empty-folder strong, .file-error strong { color: var(--ink); font-size: 15px; }
+    .empty-folder p, .file-error p { margin: 0; max-width: 420px; }
+    .file-error .icon { width: 38px; height: 38px; color: #d97706; }
+
+    .drop-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      display: grid;
+      padding: 24px;
+      place-items: center;
+      pointer-events: none;
+      background: rgba(7, 34, 36, .72);
+      backdrop-filter: blur(8px);
+      animation: fade-in .14s ease both;
+    }
+    .drop-overlay-inner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: min(640px, 100%);
+      min-height: 300px;
+      color: #e5fffb;
+      text-align: center;
+      border: 2px dashed rgba(198, 250, 241, .65);
+      border-radius: 28px;
+      background: rgba(255, 255, 255, .06);
+    }
+    .drop-overlay-inner .icon { width: 54px; height: 54px; margin-bottom: 5px; color: #a7f3e6; }
+    .drop-overlay-inner strong { font-size: 25px; letter-spacing: -.025em; }
+    .drop-overlay-inner span { color: rgba(229, 255, 251, .74); font-size: 14px; }
+    @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+    .upload-panel {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      z-index: 80;
+      width: min(580px, calc(100vw - 32px));
+      padding: 15px 17px 16px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 17px;
+      box-shadow: var(--shadow-lg);
+      transform: translateX(-50%);
+      animation: dock-in .22s ease both;
+    }
+    @keyframes dock-in { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
+    .upload-info { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .upload-info > span:not(.spinner) { flex: 1; min-width: 0; overflow: hidden; font-size: 13px; font-weight: 620; text-overflow: ellipsis; white-space: nowrap; }
+    .upload-info .spinner { width: 15px; height: 15px; }
+    .link-button { padding: 3px 5px; color: var(--muted); font-size: 12px; background: transparent; border: 0; border-radius: 6px; cursor: pointer; }
+    .link-button:hover { color: var(--danger); background: var(--danger-soft); }
+    .progress-track { height: 6px; margin-top: 12px; overflow: hidden; background: #e8eef3; border-radius: 99px; }
+    .progress-bar { width: 0%; height: 100%; background: linear-gradient(90deg, #0f766e, #24a79b); border-radius: inherit; transition: width .15s linear; }
+
+    .modal { position: fixed; inset: 0; z-index: 200; display: grid; padding: 22px; place-items: center; }
+    .modal-backdrop { position: absolute; inset: 0; background: rgba(10, 24, 40, .5); backdrop-filter: blur(5px); animation: fade-in .17s ease both; }
+    .modal-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      width: min(700px, 100%);
+      max-height: min(88vh, 820px);
+      overflow: hidden;
+      background: var(--surface);
+      border: 1px solid rgba(255, 255, 255, .6);
+      border-radius: 24px;
+      box-shadow: var(--shadow-lg);
+      animation: modal-in .22s cubic-bezier(.2, .8, .2, 1) both;
+    }
+    @keyframes modal-in { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 24px 26px 18px; border-bottom: 1px solid var(--line); }
+    .modal-head .eyebrow { margin-bottom: 6px; font-size: 10px; }
+    .modal-head h2 { margin: 0; font-size: 24px; font-weight: 770; letter-spacing: -.035em; }
+    .icon-button { display: grid; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; color: var(--muted); background: var(--surface-soft); border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+    .icon-button:hover { color: var(--ink); background: #eef2f7; }
+    .icon-button .icon { width: 18px; height: 18px; }
+    .modal-body { display: flex; flex-direction: column; gap: 25px; padding: 22px 26px 27px; overflow-y: auto; }
+    .modal-body h3 { margin: 0; font-size: 15px; font-weight: 730; letter-spacing: -.01em; }
+    .modal-desc { margin: 4px 0 11px; color: var(--muted); font-size: 12.5px; }
+    .url-list, .admin-share-list { display: flex; flex-direction: column; gap: 8px; }
+    .url-row { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 9px 8px 13px; background: var(--surface-soft); border: 1px solid var(--line); border-radius: 11px; }
+    .url-row code { flex: 1; min-width: 0; overflow: hidden; color: var(--ink); font: 500 12.5px/1.5 "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace; text-overflow: ellipsis; white-space: nowrap; }
+    .url-label { flex: 0 0 auto; padding: 2px 7px; color: var(--muted); font-size: 10.5px; font-weight: 700; background: #fff; border: 1px solid var(--line); border-radius: 6px; }
+    .admin-share { padding: 12px 13px; background: var(--surface-soft); border: 1px solid var(--line); border-radius: 13px; }
+    .admin-share-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .admin-share-name { margin-right: auto; font-size: 14px; font-weight: 720; overflow-wrap: anywhere; }
+    .admin-share-path { margin: 4px 0 9px; overflow-wrap: anywhere; color: var(--muted); font: 11.5px/1.55 "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
+    .admin-share-controls { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .checkbox-row { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); font-size: 12.5px; cursor: pointer; user-select: none; }
+    .checkbox-row input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+    .muted-empty { margin: 0; padding: 14px; color: var(--muted); font-size: 12.5px; text-align: center; background: var(--surface-soft); border: 1px dashed var(--line-strong); border-radius: 12px; }
+    .add-share { padding-top: 21px; border-top: 1px solid var(--line); }
+    .add-share form { display: flex; flex-direction: column; gap: 9px; margin-top: 11px; }
+    .add-share label:not(.checkbox-row) { color: var(--muted); font-size: 12px; font-weight: 620; }
+    .input-row { display: flex; gap: 8px; }
+    .input-row input[type="text"] {
+      flex: 1;
+      min-width: 0;
+      height: 42px;
+      padding: 0 13px;
+      color: var(--ink);
+      background: var(--surface-soft);
+      border: 1px solid var(--line-strong);
+      border-radius: 11px;
+      outline: none;
+      transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+    }
+    .input-row input[type="text"]::placeholder { color: #9aa9bb; }
+    .input-row input[type="text"]:focus { background: #fff; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(15, 118, 110, .12); }
+    .field-hint { margin: 0; color: var(--muted); font-size: 11.5px; line-height: 1.6; }
+
+    .toast-region { position: fixed; top: 18px; right: 18px; z-index: 300; display: flex; flex-direction: column; align-items: flex-end; gap: 9px; max-width: min(420px, calc(100vw - 36px)); pointer-events: none; }
+    .toast { display: flex; align-items: flex-start; gap: 9px; padding: 12px 15px; color: var(--ink); font-size: 13px; font-weight: 560; line-height: 1.5; background: #fff; border: 1px solid var(--line); border-left: 4px solid #64748b; border-radius: 12px; box-shadow: var(--shadow-md); pointer-events: auto; animation: toast-in .22s ease both; overflow-wrap: anywhere; }
+    .toast.success { border-left-color: #0f9682; }
+    .toast.error { border-left-color: #dc2626; }
+    .toast.info { border-left-color: #2563eb; }
+    .toast.leaving { opacity: 0; transform: translateY(-5px); transition: opacity .2s ease, transform .2s ease; }
+    @keyframes toast-in { from { opacity: 0; transform: translateY(-7px); } to { opacity: 1; transform: translateY(0); } }
+
+    footer { display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 23px 2px 30px; color: var(--muted); font-size: 12px; border-top: 1px solid rgba(207, 216, 227, .6); }
+    footer span:last-child { font-variant-numeric: tabular-nums; }
+
+    @media (max-width: 720px) {
+      .page-shell { width: min(100% - 32px, 1120px); }
+      .topbar { min-height: 74px; }
+      .brand-copy small { display: none; }
+      .brand-mark { width: 38px; height: 38px; border-radius: 11px; }
+      .hero { padding: 40px 0 32px; }
+      .hero .lead { font-size: 15px; }
+      .file-head, .file-row { grid-template-columns: minmax(0, 1fr) 88px 40px; padding: 0 14px; column-gap: 8px; }
+      .file-head span:nth-child(3), .file-modified { display: none; }
+      .browser-head { align-items: flex-start; gap: 14px; padding-top: 20px; }
+      .browser-title-wrap { flex-basis: calc(100% - 140px); }
+      .browser-actions { width: 100%; }
+      .browser-actions .btn.primary { margin-left: auto; }
+      .modal { padding: 12px; }
+      .modal-card { max-height: 92vh; border-radius: 20px; }
+      .modal-head { padding: 20px 19px 15px; }
+      .modal-body { padding: 19px 19px 23px; gap: 21px; }
+    }
+    @media (max-width: 430px) {
+      .page-shell { width: min(100% - 24px, 1120px); }
+      .status-pill { padding: 0 10px; font-size: 11.5px; }
+      .share-card { min-height: 98px; padding: 16px; gap: 12px; }
+      .share-card-icon { width: 46px; height: 46px; border-radius: 14px; }
+      .file-head, .file-row { grid-template-columns: minmax(0, 1fr) 38px; }
+      .file-head span:nth-child(2), .file-size { display: none; }
+      .file-name { gap: 9px; }
+      .file-name-text { font-size: 13.5px; }
+      .hint-card { padding: 16px; }
+      .input-row { align-items: stretch; flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="/" id="brandLink" aria-label="LanDrop 首页">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M5 10.2C5 8.985 5.985 8 7.2 8h6.13c.58 0 1.135.235 1.535.65L16.2 10l2.1 2h6.5A2.2 2.2 0 0 1 27 14.2v8.6a2.2 2.2 0 0 1-2.2 2.2H7.2A2.2 2.2 0 0 1 5 22.8V10.2Z" fill="currentColor" opacity=".95"/>
+            <path d="M16 14v6.5m0 0-2.6-2.6M16 20.5l2.6-2.6" stroke="#0b5c56" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="brand-copy">
+          <strong>LanDrop</strong>
+          <small>局域网文件共享</small>
+        </span>
+      </a>
+      <div class="top-actions">
+        <span class="status-pill" id="connectionBadge" title="正在连接到本机 LanDrop 服务"><i></i><span id="connectionText">局域网服务中</span></span>
+        <button class="btn ghost" id="adminButton" type="button" hidden></button>
+      </div>
+    </header>
+
+    <main>
+      <section class="view" id="homeView">
+        <div class="hero">
+          <p class="eyebrow">Local network · simple transfer</p>
+          <h1>共享文件，<span>不绕远路。</span></h1>
+          <p class="lead">同一局域网内打开链接，就能在浏览器里浏览共享目录、下载需要的文件，也可以直接上传给对方。</p>
+        </div>
+
+        <div class="section-head">
+          <h2>共享目录</h2>
+          <span id="shareCount"></span>
+        </div>
+        <div class="share-grid" id="shareGrid" aria-live="polite"></div>
+        <div class="empty-card" id="emptyShares" hidden></div>
+        <div class="hint-card" id="homeHint">
+          <span class="icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8.2v.2"/></svg>
+          </span>
+          <div>
+            <strong>怎么使用？</strong>
+            <p id="homeHintText">把本机桌面程序里显示的访问地址发给同一 Wi-Fi 或局域网内的朋友，对方用浏览器打开即可。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="browserView" hidden>
+        <div class="browser-head">
+          <button class="btn subtle" id="backButton" type="button">← 全部共享</button>
+          <div class="browser-title-wrap">
+            <span class="browser-folder" aria-hidden="true"></span>
+            <div style="min-width:0">
+              <h1 id="currentShareName"></h1>
+              <p id="currentShareMeta"></p>
+            </div>
+          </div>
+          <div class="browser-actions">
+            <button class="btn subtle" id="refreshButton" type="button">刷新</button>
+            <button class="btn subtle" id="newFolderButton" type="button" hidden>新建文件夹</button>
+            <button class="btn primary" id="uploadButton" type="button" hidden>上传文件</button>
+            <input type="file" id="fileInput" multiple hidden>
+          </div>
+        </div>
+        <nav class="breadcrumbs" id="breadcrumbs" aria-label="当前位置"></nav>
+        <div class="notice readonly" id="readonlyBanner" hidden>
+          <span class="icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7"/></svg>
+          </span>
+          当前目录为只读共享，你可以浏览和下载文件。
+        </div>
+        <div class="file-panel">
+          <div class="file-head" aria-hidden="true">
+            <span>名称</span><span>大小</span><span>修改时间</span><span></span>
+          </div>
+          <div class="file-list" id="fileList" aria-live="polite"></div>
+          <div class="loading" id="loadingFiles" hidden><span class="spinner"></span>正在读取目录…</div>
+          <div class="empty-folder" id="emptyFolder" hidden></div>
+          <div class="file-error" id="fileError" hidden></div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span>LanDrop · 通过 HTTP 在局域网内直接传输，无需安装客户端</span>
+      <span id="footerYear"></span>
+    </footer>
+  </div>
+
+  <div class="drop-overlay" id="dropOverlay" hidden aria-hidden="true">
+    <div class="drop-overlay-inner">
+      <span class="icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V5m0 0L7.5 9.5M12 5l4.5 4.5"/><path d="M4.5 15.5v2A2.5 2.5 0 0 0 7 20h10a2.5 2.5 0 0 0 2.5-2.5v-2"/></svg>
+      </span>
+      <strong>松开鼠标上传</strong>
+      <span>文件将保存到当前目录</span>
+    </div>
+  </div>
+
+  <div class="upload-panel" id="uploadPanel" hidden>
+    <div class="upload-info">
+      <span class="spinner"></span>
+      <span id="uploadLabel">准备上传…</span>
+      <button class="link-button" id="cancelUploadButton" type="button">取消</button>
+    </div>
+    <div class="progress-track" role="progressbar" aria-label="上传进度" aria-valuemin="0" aria-valuemax="100" id="uploadTrack">
+      <div class="progress-bar" id="uploadProgress"></div>
+    </div>
+  </div>
+
+  <div class="modal" id="adminModal" hidden>
+    <div class="modal-backdrop" id="adminBackdrop"></div>
+    <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
+      <header class="modal-head">
+        <div>
+          <p class="eyebrow">Local control</p>
+          <h2 id="adminTitle">管理共享</h2>
+        </div>
+        <button class="icon-button" id="closeAdminButton" type="button" aria-label="关闭管理窗口"></button>
+      </header>
+      <div class="modal-body">
+        <section>
+          <h3>局域网访问地址</h3>
+          <p class="modal-desc">同一局域网内的设备在浏览器中打开下面的地址即可访问共享目录。</p>
+          <div class="url-list" id="accessUrlList"></div>
+          <p class="field-hint" id="noLanAddress" hidden>暂未检测到局域网地址，请确认这台电脑已连接 Wi-Fi 或网线。</p>
+        </section>
+        <section>
+          <div class="section-head compact">
+            <h3>已共享的文件夹</h3>
+            <span>停止共享不会删除文件</span>
+          </div>
+          <div class="admin-share-list" id="adminShareList"></div>
+        </section>
+        <section class="add-share">
+          <h3>添加共享文件夹</h3>
+          <form id="addShareForm">
+            <label for="sharePathInput">文件夹的完整路径</label>
+            <div class="input-row">
+              <input type="text" id="sharePathInput" autocomplete="off" spellcheck="false" placeholder="例如 D:\Photos 或 /home/me/Photos" required>
+              <button class="btn primary" id="addShareButton" type="submit">添加</button>
+            </div>
+            <label class="checkbox-row">
+              <input type="checkbox" id="shareWritableInput">
+              <span>允许局域网内的设备向这个文件夹上传文件</span>
+            </label>
+            <p class="field-hint">路径在这台电脑上解析；支持用 ~ 代表用户主目录。添加后，桌面窗口会同步显示。</p>
+          </form>
+        </section>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast-region" id="toastRegion" aria-live="assertive" aria-atomic="false"></div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    const ICONS = {
+      folder: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 6.4A2.4 2.4 0 0 1 5.4 4h4.1c.58 0 1.13.23 1.55.64L12.2 5.8l1.45 1.3h4.95A2.4 2.4 0 0 1 21 9.5v7.1A2.4 2.4 0 0 1 18.6 19H5.4A2.4 2.4 0 0 1 3 16.6V6.4Z"/></svg>',
+      file: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.8h6.7l4.3 4.3v11.1A1.8 1.8 0 0 1 16.2 21H7a1.8 1.8 0 0 1-1.8-1.8V5.6A1.8 1.8 0 0 1 7 3.8Z"/><path d="M13.5 3.8v4.7h4.5M8.5 12h6.2M8.5 15.5h4.3"/></svg>',
+      download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10.5m0 0 4-4m-4 4-4-4M5 19h14"/></svg>',
+      chevron: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 6.5 5.5 5.5-5.5 5.5"/></svg>',
+      copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="11.5" height="11.5" rx="2"/><path d="M16 8V6.5A1.5 1.5 0 0 0 14.5 5h-8A1.5 1.5 0 0 0 5 6.5v8A1.5 1.5 0 0 0 6.5 16H8"/></svg>',
+      settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10m4 0h2M4 17h2m4 0h10M14 4.8v4.4M6 14.8v4.4"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>',
+      close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6.5 6.5 11 11m0-11-11 11"/></svg>',
+      upload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V5m0 0-4 4m4-4 4 4M5 19h14"/></svg>',
+      info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8.2v.2"/></svg>',
+      warning: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.2 4.8 2.9 17.1A1.6 1.6 0 0 0 4.3 19.5h15.4a1.6 1.6 0 0 0 1.4-2.4L13.8 4.8a2.1 2.1 0 0 0-3.6 0Z"/><path d="M12 9.2v4.5m0 2.5v.1"/></svg>',
+      folderOpen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8V6.2c0-.94.76-1.7 1.7-1.7h4.1l2 2h5.5c.94 0 1.7.76 1.7 1.7v1.3"/><path d="M4.2 9.5h15.9c.86 0 1.48.82 1.25 1.65l-1.8 6.6a2 2 0 0 1-1.93 1.48H5.75a2 2 0 0 1-1.93-1.5L2.95 11.1A1.3 1.3 0 0 1 4.2 9.5Z"/></svg>'
+    };
+
+    const $ = (selector) => document.querySelector(selector);
+    const refs = {
+      homeView: $('#homeView'), browserView: $('#browserView'),
+      shareGrid: $('#shareGrid'), shareCount: $('#shareCount'), emptyShares: $('#emptyShares'), homeHint: $('#homeHint'),
+      brandLink: $('#brandLink'), adminButton: $('#adminButton'), connectionBadge: $('#connectionBadge'), connectionText: $('#connectionText'),
+      backButton: $('#backButton'), refreshButton: $('#refreshButton'), newFolderButton: $('#newFolderButton'), uploadButton: $('#uploadButton'), fileInput: $('#fileInput'),
+      browserFolder: $('.browser-folder'), currentShareName: $('#currentShareName'), currentShareMeta: $('#currentShareMeta'), breadcrumbs: $('#breadcrumbs'),
+      readonlyBanner: $('#readonlyBanner'), fileList: $('#fileList'), loadingFiles: $('#loadingFiles'), emptyFolder: $('#emptyFolder'), fileError: $('#fileError'),
+      dropOverlay: $('#dropOverlay'), uploadPanel: $('#uploadPanel'), uploadLabel: $('#uploadLabel'), uploadProgress: $('#uploadProgress'), uploadTrack: $('#uploadTrack'), cancelUploadButton: $('#cancelUploadButton'),
+      adminModal: $('#adminModal'), adminBackdrop: $('#adminBackdrop'), closeAdminButton: $('#closeAdminButton'), accessUrlList: $('#accessUrlList'), noLanAddress: $('#noLanAddress'),
+      adminShareList: $('#adminShareList'), addShareForm: $('#addShareForm'), sharePathInput: $('#sharePathInput'), shareWritableInput: $('#shareWritableInput'), addShareButton: $('#addShareButton'),
+      toastRegion: $('#toastRegion'), footerYear: $('#footerYear')
+    };
+
+    const state = {
+      shares: [],
+      currentId: null,
+      currentPath: '',
+      entries: [],
+      loadingFiles: false,
+      loadError: null,
+      navSeq: 0,
+      upload: null,
+      adminToken: null,
+      adminState: null
+    };
+
+    function el(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+
+    function icon(name, className = '') {
+      const node = el('span', ('icon ' + className).trim());
+      node.setAttribute('aria-hidden', 'true');
+      node.innerHTML = ICONS[name] || '';
+      return node;
+    }
+
+    function toast(message, type = 'info') {
+      while (refs.toastRegion.children.length >= 4) refs.toastRegion.firstElementChild.remove();
+      const node = el('div', 'toast ' + type);
+      node.setAttribute('role', type === 'error' ? 'alert' : 'status');
+      node.textContent = message;
+      refs.toastRegion.append(node);
+      window.setTimeout(() => {
+        node.classList.add('leaving');
+        window.setTimeout(() => node.remove(), 240);
+      }, 4300);
+    }
+
+    function setConnection(online) {
+      refs.connectionBadge.classList.toggle('offline', !online);
+      refs.connectionText.textContent = online ? '局域网服务中' : '连接已断开';
+    }
+
+    async function readJsonResponse(response) {
+      const text = await response.text();
+      let data = null;
+      if (text) {
+        try { data = JSON.parse(text); } catch (_) { data = null; }
+      }
+      if (!response.ok) {
+        const message = data && typeof data.error === 'string' ? data.error : `请求失败（HTTP ${response.status}）`;
+        const error = new Error(message);
+        error.status = response.status;
+        throw error;
+      }
+      return data;
+    }
+
+    async function getJson(url) {
+      let response;
+      try {
+        response = await fetch(url, { cache: 'no-store', headers: { 'Accept': 'application/json' } });
+      } catch (_) {
+        setConnection(false);
+        throw new Error('无法连接到本机 LanDrop 服务，请确认桌面程序仍在运行');
+      }
+      setConnection(true);
+      return readJsonResponse(response);
+    }
+
+    function currentShare() {
+      return state.shares.find((share) => share.id === state.currentId) || null;
+    }
+
+    function joinPath(base, name) {
+      return base ? `${base}/${name}` : name;
+    }
+
+    function cleanPath(path) {
+      return String(path || '').replace(/^\/+|\/+$/g, '');
+    }
+
+    function shareUrl(id, relativePath = '') {
+      const url = new URL('/', window.location.origin);
+      url.searchParams.set('share', id);
+      if (relativePath) url.searchParams.set('path', relativePath);
+      return url.pathname + url.search;
+    }
+
+    function downloadUrl(id, relativePath) {
+      const params = new URLSearchParams({ id, path: relativePath });
+      return '/api/download?' + params.toString();
+    }
+
+    function historyUrl(id, relativePath) {
+      if (!id) return window.location.pathname;
+      return shareUrl(id, relativePath);
+    }
+
+    function rememberView(id, relativePath, mode = 'push') {
+      const url = historyUrl(id, relativePath);
+      if (mode === 'push') window.history.pushState(null, '', url);
+      else if (mode === 'replace') window.history.replaceState(null, '', url);
+    }
+
+    function viewFromLocation() {
+      const params = new URLSearchParams(window.location.search);
+      const id = params.get('share');
+      const path = cleanPath(params.get('path') || '');
+      if (id && state.shares.some((share) => share.id === id)) return { id, path };
+      return null;
+    }
+
+    function formatSize(bytes) {
+      if (!Number.isFinite(bytes) || bytes < 0) return '—';
+      if (bytes < 1024) return `${bytes} B`;
+      const units = ['KB', 'MB', 'GB', 'TB'];
+      let value = bytes / 1024;
+      let index = 0;
+      while (value >= 1024 && index < units.length - 1) { value /= 1024; index += 1; }
+      const digits = value >= 100 ? 0 : value >= 10 ? 1 : 2;
+      return `${value.toFixed(digits).replace(/\.0+$|(\.\d*?)0+$/g, '$1')} ${units[index]}`;
+    }
+
+    const dateFormatter = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
+    function formatModified(milliseconds) {
+      if (!milliseconds) return '—';
+      const date = new Date(milliseconds);
+      return Number.isNaN(date.getTime()) ? '—' : dateFormatter.format(date);
+    }
+
+    function fileKind(name) {
+      const dot = name.lastIndexOf('.');
+      const extension = dot > 0 ? name.slice(dot + 1).toLowerCase() : '';
+      if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg', 'avif', 'heic', 'tiff'].includes(extension)) return 'kind-image';
+      if (['mp4', 'mkv', 'mov', 'webm', 'avi', 'm4v', 'flv'].includes(extension)) return 'kind-video';
+      if (['mp3', 'wav', 'flac', 'm4a', 'aac', 'ogg', 'opus'].includes(extension)) return 'kind-audio';
+      if (extension === 'pdf') return 'kind-pdf';
+      if (['zip', 'rar', '7z', 'tar', 'gz', 'bz2', 'xz', 'zst'].includes(extension)) return 'kind-archive';
+      if (['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'md', 'csv', 'rtf'].includes(extension)) return 'kind-doc';
+      if (['rs', 'js', 'ts', 'tsx', 'jsx', 'py', 'go', 'c', 'cpp', 'h', 'hpp', 'java', 'html', 'css', 'json', 'yaml', 'yml', 'xml', 'toml', 'sh', 'bat', 'ps1'].includes(extension)) return 'kind-code';
+      return 'kind-file';
+    }
+
+    // ---------------------------------------------------------------------
+    // Home and directory browser
+    // ---------------------------------------------------------------------
+
+    function renderShares() {
+      refs.shareGrid.replaceChildren();
+      refs.shareCount.textContent = `${state.shares.length} 个`;
+      refs.homeHint.hidden = state.shares.length === 0;
+      refs.emptyShares.hidden = state.shares.length !== 0;
+
+      if (!state.shares.length) {
+        refs.emptyShares.replaceChildren();
+        refs.emptyShares.append(icon('folderOpen'));
+        const copy = el('div');
+        copy.append(el('strong', '', '还没有共享目录'));
+        copy.append(el('p', '', '在本机的 LanDrop 桌面窗口里点击“添加文件夹”，即可开始共享。'));
+        refs.emptyShares.append(copy);
+        return;
+      }
+      refs.emptyShares.replaceChildren();
+
+      state.shares.forEach((share) => {
+        const card = el('button', 'share-card');
+        card.type = 'button';
+        card.setAttribute('aria-label', `打开共享目录 ${share.name}`);
+        const iconWrap = el('span', 'share-card-icon');
+        iconWrap.append(icon('folder'));
+        const copy = el('span', 'share-card-copy');
+        copy.append(el('span', 'share-card-name', share.name));
+        const meta = el('span', 'share-card-meta');
+        meta.append(el('span', 'tag ' + (share.writable ? 'writable' : ''), share.writable ? '可上传' : '只读'));
+        meta.append(el('span', '', '打开文件夹'));
+        copy.append(meta);
+        const arrow = el('span', 'share-card-arrow');
+        arrow.append(icon('chevron'));
+        card.append(iconWrap, copy, arrow);
+        card.addEventListener('click', () => { openShare(share.id, '', 'push'); });
+        refs.shareGrid.append(card);
+      });
+    }
+
+    async function loadShares({ quiet = false } = {}) {
+      try {
+        const data = await getJson('/api/shares');
+        state.shares = Array.isArray(data.shares) ? data.shares : [];
+        setConnection(true);
+        refs.adminButton.hidden = !state.adminToken;
+        renderShares();
+        if (state.currentId) {
+          const share = currentShare();
+          if (!share) {
+            state.currentId = null;
+            state.currentPath = '';
+            state.entries = [];
+            showHomeView('replace');
+          } else {
+            renderBrowserHeader();
+          }
+        }
+      } catch (error) {
+        if (!quiet) toast(error.message, 'error');
+      }
+    }
+
+    function showHomeView(mode = 'replace') {
+      state.currentId = null;
+      state.currentPath = '';
+      state.entries = [];
+      state.loadError = null;
+      state.loadingFiles = false;
+      refs.browserView.hidden = true;
+      refs.homeView.hidden = false;
+      rememberView(null, '', mode);
+      document.title = 'LanDrop · 局域网文件共享';
+      renderShares();
+    }
+
+    function showHome(mode = 'push') {
+      if (state.upload) { toast('正在上传文件，请等待完成或先取消上传', 'info'); return; }
+      showHomeView(mode);
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+
+    async function openShare(id, relativePath = '', mode = 'push') {
+      if (state.upload) { toast('正在上传文件，请等待完成或先取消上传', 'info'); return; }
+      const share = state.shares.find((item) => item.id === id);
+      if (!share) { showHome('replace'); return; }
+      state.currentId = id;
+      state.currentPath = cleanPath(relativePath);
+      state.entries = [];
+      state.loadError = null;
+      refs.homeView.hidden = true;
+      refs.browserView.hidden = false;
+      rememberView(id, state.currentPath, mode);
+      document.title = `${share.name} · LanDrop`;
+      renderBrowserHeader();
+      renderBreadcrumbs();
+      renderEntries();
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      await loadEntries();
+    }
+
+    function renderBrowserHeader() {
+      const share = currentShare();
+      if (!share) return;
+      refs.currentShareName.textContent = share.name;
+      const status = share.writable ? '可上传' : '只读共享';
+      if (state.loadingFiles) refs.currentShareMeta.textContent = status;
+      else refs.currentShareMeta.textContent = `${state.entries.length} 项 · ${status}`;
+      const canWrite = share.writable;
+      refs.readonlyBanner.hidden = canWrite;
+      refs.uploadButton.hidden = !canWrite;
+      refs.newFolderButton.hidden = !canWrite;
+      const busy = Boolean(state.upload);
+      refs.uploadButton.disabled = busy;
+      refs.newFolderButton.disabled = busy;
+      refs.refreshButton.disabled = busy || state.loadingFiles;
+    }
+
+    function renderBreadcrumbs() {
+      refs.breadcrumbs.replaceChildren();
+      const share = currentShare();
+      if (!share) return;
+      const parts = state.currentPath ? state.currentPath.split('/').filter(Boolean) : [];
+      const addCrumb = (label, path, current) => {
+        const button = el('button', 'crumb' + (current ? ' current' : ''), label);
+        button.type = 'button';
+        if (current) button.setAttribute('aria-current', 'page');
+        button.addEventListener('click', () => {
+          if (path !== state.currentPath) openShare(share.id, path, 'push');
+        });
+        refs.breadcrumbs.append(button);
+      };
+      addCrumb(share.name, '', parts.length === 0);
+      let accumulated = '';
+      parts.forEach((part, index) => {
+        accumulated = accumulated ? `${accumulated}/${part}` : part;
+        refs.breadcrumbs.append(el('span', 'crumb-sep', '/'));
+        addCrumb(part, accumulated, index === parts.length - 1);
+      });
+    }
+
+    async function loadEntries({ quiet = false } = {}) {
+      const share = currentShare();
+      if (!share) return;
+      const sequence = ++state.navSeq;
+      state.loadingFiles = true;
+      state.loadError = null;
+      renderBrowserHeader();
+      renderEntries();
+      try {
+        const params = new URLSearchParams({ id: share.id, path: state.currentPath });
+        const data = await getJson('/api/list?' + params.toString());
+        if (sequence !== state.navSeq) return;
+        state.entries = Array.isArray(data.entries) ? data.entries : [];
+        state.loadingFiles = false;
+        renderBrowserHeader();
+        renderEntries();
+      } catch (error) {
+        if (sequence !== state.navSeq) return;
+        state.loadingFiles = false;
+        state.entries = [];
+        state.loadError = error.message;
+        renderBrowserHeader();
+        renderEntries();
+        if (!quiet) toast(error.message, 'error');
+      }
+    }
+
+    function renderEntries() {
+      refs.fileList.replaceChildren();
+      refs.emptyFolder.replaceChildren();
+      refs.fileError.replaceChildren();
+      refs.loadingFiles.hidden = !state.loadingFiles;
+      refs.emptyFolder.hidden = true;
+      refs.fileError.hidden = true;
+      if (state.loadingFiles) return;
+
+      if (state.loadError) {
+        refs.fileError.hidden = false;
+        refs.fileError.append(icon('warning'));
+        refs.fileError.append(el('strong', '', '无法打开这个文件夹'));
+        refs.fileError.append(el('p', '', state.loadError));
+        const retry = el('button', 'btn subtle small', '重新加载');
+        retry.type = 'button';
+        retry.addEventListener('click', () => loadEntries());
+        refs.fileError.append(retry);
+        return;
+      }
+
+      if (!state.entries.length) {
+        refs.emptyFolder.hidden = false;
+        refs.emptyFolder.append(icon('folderOpen'));
+        refs.emptyFolder.append(el('strong', '', '这个文件夹是空的'));
+        const share = currentShare();
+        const hint = share && share.writable ? '把文件拖到这里，或者点击右上角的“上传文件”。' : '这里暂时没有可以显示的文件。';
+        refs.emptyFolder.append(el('p', '', hint));
+        return;
+      }
+
+      state.entries.forEach((entry) => {
+        const relative = joinPath(state.currentPath, entry.name);
+        const row = el('div', 'file-row');
+        const nameNode = el(entry.is_dir ? 'button' : 'a', 'file-name');
+        if (entry.is_dir) {
+          nameNode.type = 'button';
+          nameNode.title = `打开文件夹 ${entry.name}`;
+          nameNode.addEventListener('click', () => openShare(state.currentId, relative, 'push'));
+        } else {
+          nameNode.href = downloadUrl(state.currentId, relative);
+          nameNode.download = entry.name;
+          nameNode.title = `下载 ${entry.name}`;
+        }
+        nameNode.append(icon(entry.is_dir ? 'folder' : 'file', 'file-icon ' + (entry.is_dir ? 'folder' : fileKind(entry.name))));
+        nameNode.append(el('span', 'file-name-text', entry.name));
+        row.append(nameNode);
+        row.append(el('span', 'file-size', entry.is_dir ? '—' : formatSize(entry.size)));
+        row.append(el('span', 'file-modified', entry.is_dir ? '—' : formatModified(entry.modified)));
+        const tail = el('span', 'file-tail');
+        if (entry.is_dir) {
+          const chevron = el('span', 'tail-icon');
+          chevron.append(icon('chevron'));
+          tail.append(chevron);
+        } else {
+          const link = el('a', 'tail-icon');
+          link.href = downloadUrl(state.currentId, relative);
+          link.download = entry.name;
+          link.title = '下载文件';
+          link.setAttribute('aria-label', `下载 ${entry.name}`);
+          link.append(icon('download'));
+          tail.append(link);
+        }
+        row.append(tail);
+        refs.fileList.append(row);
+      });
+    }
+
+    async function createFolder() {
+      const share = currentShare();
+      if (!share || !share.writable || state.upload) return;
+      const raw = window.prompt('新文件夹的名称：', '新建文件夹');
+      if (raw === null) return;
+      const name = raw.trim();
+      if (!name) { toast('文件夹名称不能为空', 'error'); return; }
+      try {
+        const params = new URLSearchParams({ id: share.id, path: state.currentPath });
+        const response = await fetch('/api/mkdir?' + params.toString(), {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ name })
+        });
+        await readJsonResponse(response);
+        toast(`已新建文件夹“${name}”`, 'success');
+        await loadEntries();
+      } catch (error) {
+        toast(error.message, 'error');
+      }
+    }
+
+    // ---------------------------------------------------------------------
+    // Uploads (XHR gives upload progress in every modern browser)
+    // ---------------------------------------------------------------------
+
+    function abortError() {
+      const error = new Error('已取消上传');
+      error.name = 'AbortError';
+      return error;
+    }
+
+    function updateUploadUi(label, percent) {
+      refs.uploadLabel.textContent = label;
+      const safePercent = Math.max(0, Math.min(100, Math.round(percent)));
+      refs.uploadProgress.style.width = safePercent + '%';
+      refs.uploadTrack.setAttribute('aria-valuenow', String(safePercent));
+    }
+
+    function uploadOne(shareId, directory, file, overwrite, uploadState, onProgress) {
+      return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        uploadState.xhr = xhr;
+        const params = new URLSearchParams({ id: shareId, path: directory });
+        if (overwrite) params.set('overwrite', 'true');
+        xhr.open('POST', '/api/upload?' + params.toString(), true);
+        xhr.setRequestHeader('Accept', 'application/json');
+        xhr.upload.onprogress = (event) => {
+          if (event.lengthComputable) onProgress(event.loaded, event.total || file.size || 1);
+        };
+        xhr.onload = () => {
+          if (uploadState.xhr === xhr) uploadState.xhr = null;
+          let data = null;
+          try { data = xhr.responseText ? JSON.parse(xhr.responseText) : null; } catch (_) { data = null; }
+          if (xhr.status >= 200 && xhr.status < 300) {
+            resolve(data);
+          } else {
+            reject(new Error(data && typeof data.error === 'string' ? data.error : `上传失败（HTTP ${xhr.status}）`));
+          }
+        };
+        xhr.onerror = () => {
+          if (uploadState.xhr === xhr) uploadState.xhr = null;
+          reject(new Error('网络连接中断，上传失败'));
+        };
+        xhr.onabort = () => {
+          if (uploadState.xhr === xhr) uploadState.xhr = null;
+          reject(abortError());
+        };
+        const form = new FormData();
+        form.append('file', file, file.name);
+        xhr.send(form);
+      });
+    }
+
+    async function uploadFiles(fileList) {
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+      const share = currentShare();
+      if (!share) return;
+      if (!share.writable) { toast('这个共享目录是只读的，未允许上传', 'info'); return; }
+      if (state.upload) { toast('正在上传文件，请等待完成或先取消上传', 'info'); return; }
+
+      const existingNames = new Set(state.entries.map((entry) => entry.name));
+      const conflicts = files.filter((file) => existingNames.has(file.name));
+      let overwrite = false;
+      if (conflicts.length) {
+        const names = conflicts.slice(0, 5).map((file) => '· ' + file.name).join('\n');
+        const extra = conflicts.length > 5 ? `\n…以及另外 ${conflicts.length - 5} 个文件` : '';
+        overwrite = window.confirm(`当前目录中已有 ${conflicts.length} 个同名文件：\n${names}${extra}\n\n继续上传将覆盖已有文件，是否继续？`);
+        if (!overwrite) return;
+      }
+
+      const shareId = share.id;
+      const directory = state.currentPath;
+      const uploadState = { cancelled: false, xhr: null };
+      state.upload = uploadState;
+      renderBrowserHeader();
+      refs.uploadPanel.hidden = false;
+      updateUploadUi(`准备上传 · 共 ${files.length} 个文件`, 0);
+
+      let uploadedCount = 0;
+      let failure = null;
+      try {
+        for (let index = 0; index < files.length; index += 1) {
+          if (uploadState.cancelled) break;
+          const file = files[index];
+          const heading = files.length > 1 ? `正在上传 ${index + 1}/${files.length} · ${file.name}` : `正在上传 · ${file.name}`;
+          updateUploadUi(heading, (index / files.length) * 100);
+          let lastPaint = Date.now();
+          try {
+            await uploadOne(shareId, directory, file, overwrite, uploadState, (loaded, total) => {
+              const now = Date.now();
+              if (now - lastPaint < 70) return;
+              lastPaint = now;
+              const fraction = Math.min(1, loaded / total);
+              const overall = ((index + fraction) / files.length) * 100;
+              updateUploadUi(`${heading} · ${Math.round(fraction * 100)}%`, overall);
+            });
+            uploadedCount += 1;
+          } catch (error) {
+            if (error && error.name === 'AbortError') break;
+            failure = error;
+            break;
+          }
+        }
+      } finally {
+        state.upload = null;
+        refs.uploadPanel.hidden = true;
+        renderBrowserHeader();
+        const stillHere = state.currentId === shareId && state.currentPath === directory;
+        if (stillHere) await loadEntries({ quiet: true });
+        if (uploadState.cancelled) {
+          toast(`已取消上传，已完成 ${uploadedCount} 个文件`, 'info');
+        } else if (failure) {
+          const prefix = uploadedCount ? `已上传 ${uploadedCount} 个，其余未完成：` : '上传未完成：';
+          toast(prefix + failure.message, 'error');
+        } else {
+          toast(files.length === 1 ? `已上传“${files[0].name}”` : `已上传 ${uploadedCount} 个文件`, 'success');
+        }
+      }
+    }
+
+    function cancelUpload() {
+      if (!state.upload) return;
+      state.upload.cancelled = true;
+      if (state.upload.xhr) state.upload.xhr.abort();
+    }
+
+    let dragDepth = 0;
+    function dragHasFiles(event) {
+      return Boolean(event.dataTransfer && Array.from(event.dataTransfer.types || []).includes('Files'));
+    }
+    function canDropUpload() {
+      const share = currentShare();
+      return !refs.browserView.hidden && Boolean(share && share.writable && !state.upload);
+    }
+    function dragOverlayVisible() {
+      refs.dropOverlay.hidden = !(canDropUpload() && dragDepth > 0);
+    }
+
+    // ---------------------------------------------------------------------
+    // Local admin panel
+    // ---------------------------------------------------------------------
+
+    async function adminRequest(path, options = {}) {
+      if (!state.adminToken) throw new Error('管理凭证不可用，请从桌面程序重新打开管理页面');
+      const headers = Object.assign({ 'Accept': 'application/json' }, options.headers || {}, { 'X-LanDrop-Token': state.adminToken });
+      if (options.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+      let response;
+      try {
+        response = await fetch(path, Object.assign({}, options, { cache: 'no-store', headers }));
+      } catch (_) {
+        setConnection(false);
+        throw new Error('无法连接到本机 LanDrop 服务');
+      }
+      if (response.status === 403) {
+        state.adminToken = null;
+        refs.adminButton.hidden = true;
+      }
+      if (response.status === 204) return null;
+      return readJsonResponse(response);
+    }
+
+    async function openAdmin() {
+      if (!state.adminToken) { toast('请从桌面程序重新打开管理页面', 'error'); return; }
+      refs.adminModal.hidden = false;
+      document.body.classList.add('modal-open');
+      refs.closeAdminButton.focus();
+      await refreshAdmin();
+    }
+
+    function closeAdmin() {
+      refs.adminModal.hidden = true;
+      document.body.classList.remove('modal-open');
+      if (!refs.adminButton.hidden) refs.adminButton.focus();
+    }
+
+    async function refreshAdmin() {
+      try {
+        state.adminState = await adminRequest('/api/admin/state');
+        renderAdmin();
+      } catch (error) {
+        toast(error.message, 'error');
+        if (!state.adminToken) closeAdmin();
+      }
+    }
+
+    function addUrlRow(url, label, allowCopy = true) {
+      const row = el('div', 'url-row');
+      row.append(el('span', 'url-label', label));
+      const code = el('code', '', url);
+      code.title = url;
+      row.append(code);
+      if (allowCopy) {
+        const copy = el('button', 'btn subtle small');
+        copy.type = 'button';
+        copy.title = '复制地址';
+        copy.setAttribute('aria-label', `复制地址 ${url}`);
+        copy.append(icon('copy'));
+        copy.append(document.createTextNode('复制'));
+        copy.addEventListener('click', async () => {
+          const ok = await copyText(url);
+          if (ok) toast('地址已复制', 'success');
+          else toast('复制失败，请手动选择地址复制', 'error');
+        });
+        row.append(copy);
+      }
+      return row;
+    }
+
+    function renderAdmin() {
+      const data = state.adminState;
+      if (!data) return;
+      refs.accessUrlList.replaceChildren();
+      const urls = Array.isArray(data.access_urls) ? data.access_urls : [];
+      urls.forEach((url, index) => refs.accessUrlList.append(addUrlRow(url, index === 0 ? '局域网' : '其他')));
+      if (urls.length === 0) {
+        refs.noLanAddress.hidden = false;
+        refs.accessUrlList.append(addUrlRow(data.local_url, '仅本机'));
+      } else {
+        refs.noLanAddress.hidden = true;
+      }
+
+      refs.adminShareList.replaceChildren();
+      const shares = Array.isArray(data.shares) ? data.shares : [];
+      if (!shares.length) {
+        refs.adminShareList.append(el('p', 'muted-empty', '还没有共享任何文件夹，可以在下方添加。'));
+        return;
+      }
+      shares.forEach((share) => {
+        const item = el('div', 'admin-share');
+        const top = el('div', 'admin-share-top');
+        top.append(el('span', 'admin-share-name', share.name));
+        top.append(el('span', 'tag ' + (share.writable ? 'writable' : ''), share.writable ? '允许上传' : '只读'));
+        if (!share.available) top.append(el('span', 'tag warn', '目录不可用'));
+        item.append(top);
+        item.append(el('p', 'admin-share-path', share.path));
+        const controls = el('div', 'admin-share-controls');
+        const toggleLabel = el('label', 'checkbox-row');
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = Boolean(share.writable);
+        checkbox.setAttribute('aria-label', `允许上传到 ${share.name}`);
+        toggleLabel.append(checkbox, document.createTextNode('允许上传'));
+        toggleLabel.title = '开启后，局域网内的设备可以上传、覆盖及新建文件夹';
+        checkbox.addEventListener('change', async () => {
+          checkbox.disabled = true;
+          try {
+            await adminRequest('/api/admin/shares/' + encodeURIComponent(share.id), {
+              method: 'PATCH', body: JSON.stringify({ writable: checkbox.checked })
+            });
+            toast(checkbox.checked ? `已开启“${share.name}”的上传权限` : `“${share.name}”已设为只读`, 'success');
+            await refreshAdmin();
+            await loadShares({ quiet: true });
+          } catch (error) {
+            checkbox.checked = !checkbox.checked;
+            checkbox.disabled = false;
+            toast(error.message, 'error');
+          }
+        });
+        controls.append(toggleLabel);
+        const remove = el('button', 'btn danger-quiet small', '移除共享');
+        remove.type = 'button';
+        remove.addEventListener('click', async () => {
+          if (state.upload) { toast('正在上传文件，请等待完成或先取消上传', 'info'); return; }
+          const confirmed = window.confirm(`停止共享“${share.name}”？\n\n这不会删除文件夹里的任何文件。`);
+          if (!confirmed) return;
+          remove.disabled = true;
+          try {
+            await adminRequest('/api/admin/shares/' + encodeURIComponent(share.id), { method: 'DELETE' });
+            toast(`已停止共享“${share.name}”`, 'success');
+            await loadShares({ quiet: true });
+            if (refs.adminModal.hidden) return;
+            await refreshAdmin();
+          } catch (error) {
+            toast(error.message, 'error');
+            remove.disabled = false;
+          }
+        });
+        controls.append(remove);
+        item.append(controls);
+        refs.adminShareList.append(item);
+      });
+    }
+
+    async function addShareFromAdmin(event) {
+      event.preventDefault();
+      const path = refs.sharePathInput.value.trim();
+      if (!path) { refs.sharePathInput.focus(); return; }
+      refs.addShareButton.disabled = true;
+      refs.addShareButton.textContent = '添加中…';
+      try {
+        const share = await adminRequest('/api/admin/shares', {
+          method: 'POST', body: JSON.stringify({ path, writable: refs.shareWritableInput.checked })
+        });
+        refs.addShareForm.reset();
+        toast(`已添加共享目录“${share.name}”`, 'success');
+        await loadShares({ quiet: true });
+        await refreshAdmin();
+      } catch (error) {
+        toast(error.message, 'error');
+      } finally {
+        refs.addShareButton.disabled = false;
+        refs.addShareButton.textContent = '添加';
+      }
+    }
+
+    async function copyText(text) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch (_) { /* HTTP pages on a LAN are not always a secure context. */ }
+      const area = el('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.left = '-9999px';
+      area.style.opacity = '0';
+      document.body.append(area);
+      area.select();
+      let copied = false;
+      try { copied = document.execCommand('copy'); } catch (_) { copied = false; }
+      area.remove();
+      return copied;
+    }
+
+    // ---------------------------------------------------------------------
+    // Wiring
+    // ---------------------------------------------------------------------
+
+    function bindEvents() {
+      refs.brandLink.addEventListener('click', (event) => { event.preventDefault(); showHome('push'); });
+      refs.backButton.addEventListener('click', () => showHome('push'));
+      refs.refreshButton.addEventListener('click', () => loadEntries());
+      refs.uploadButton.addEventListener('click', () => {
+        if (state.upload) { toast('正在上传文件，请等待完成或先取消上传', 'info'); return; }
+        refs.fileInput.click();
+      });
+      refs.fileInput.addEventListener('change', () => {
+        const files = Array.from(refs.fileInput.files || []);
+        refs.fileInput.value = '';
+        if (files.length) uploadFiles(files);
+      });
+      refs.newFolderButton.addEventListener('click', createFolder);
+      refs.cancelUploadButton.addEventListener('click', cancelUpload);
+      refs.adminButton.addEventListener('click', openAdmin);
+      refs.closeAdminButton.append(icon('close'));
+      refs.closeAdminButton.addEventListener('click', closeAdmin);
+      refs.adminBackdrop.addEventListener('click', closeAdmin);
+      refs.addShareForm.addEventListener('submit', addShareFromAdmin);
+
+      refs.adminButton.append(icon('settings'), document.createTextNode('管理共享'));
+      refs.uploadButton.prepend(icon('upload'));
+      refs.browserFolder.append(icon('folder'));
+
+      window.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !refs.adminModal.hidden) { event.preventDefault(); closeAdmin(); }
+      });
+
+      window.addEventListener('popstate', async () => {
+        if (state.upload) {
+          toast('正在上传文件，请等待完成或先取消上传', 'info');
+          window.history.pushState(null, '', historyUrl(state.currentId, state.currentPath));
+          return;
+        }
+        const destination = viewFromLocation();
+        if (destination) await openShare(destination.id, destination.path, 'none');
+        else showHomeView('none');
+      });
+
+      window.addEventListener('dragenter', (event) => {
+        if (!dragHasFiles(event)) return;
+        event.preventDefault();
+        dragDepth += 1;
+        dragOverlayVisible();
+      });
+      window.addEventListener('dragover', (event) => {
+        if (!dragHasFiles(event)) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = canDropUpload() ? 'copy' : 'none';
+      });
+      window.addEventListener('dragleave', (event) => {
+        if (!dragHasFiles(event)) return;
+        if (event.relatedTarget === null) dragDepth = 0;
+        else dragDepth = Math.max(0, dragDepth - 1);
+        dragOverlayVisible();
+      });
+      window.addEventListener('drop', (event) => {
+        if (!dragHasFiles(event)) return;
+        event.preventDefault();
+        dragDepth = 0;
+        refs.dropOverlay.hidden = true;
+        if (!refs.browserView.hidden && !canDropUpload()) {
+          const share = currentShare();
+          toast(share && !share.writable ? '这个共享目录是只读的，未允许上传' : '请等待当前上传完成', 'info');
+          return;
+        }
+        if (refs.browserView.hidden) { toast('请先打开一个可上传的共享目录', 'info'); return; }
+        if (event.dataTransfer.files && event.dataTransfer.files.length) uploadFiles(event.dataTransfer.files);
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && !state.upload) loadShares({ quiet: true });
+      });
+      window.setInterval(() => {
+        if (!document.hidden && !state.upload && refs.adminModal.hidden) loadShares({ quiet: true });
+      }, 6000);
+    }
+
+    async function init() {
+      refs.footerYear.textContent = `© ${new Date().getFullYear()} LanDrop · v0.1.0`;
+      bindEvents();
+
+      const params = new URLSearchParams(window.location.search);
+      state.adminToken = params.get('admin');
+      if (state.adminToken) {
+        params.delete('admin');
+        const query = params.toString();
+        window.history.replaceState(null, '', window.location.pathname + (query ? '?' + query : '') + window.location.hash);
+        try {
+          state.adminState = await adminRequest('/api/admin/state');
+          refs.adminButton.hidden = false;
+        } catch (error) {
+          state.adminToken = null;
+          refs.adminButton.hidden = true;
+          toast(error.message, 'error');
+        }
+      }
+
+      await loadShares();
+      const destination = viewFromLocation();
+      if (destination) await openShare(destination.id, destination.path, 'none');
+      else showHomeView('replace');
+    }
+
+    init();
+  })();
+  </script>
+</body>
+</html>

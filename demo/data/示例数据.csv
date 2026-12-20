@@ -1,0 +1,6 @@
+文件名,类型,大小说明,备注
+welcome.md,Markdown,约 1 KB,演示首页
+docs/使用说明.md,Markdown,约 2 KB,5 步体验指南
+notes/传输小贴士.txt,纯文本,约 1 KB,中文文件名示例
+assets/landrop-mark.svg,SVG 图片,约 1 KB,LanDrop 标志
+data/示例数据.csv,CSV,约 0.5 KB,你正在看的这个文件

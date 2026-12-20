@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=LanDrop
+Name[zh_CN]=LanDrop 局域网共享
+Comment=Share folders over your local network
+Comment[zh_CN]=通过浏览器在局域网内共享文件夹
+Exec=landrop
+Icon=landrop
+Terminal=false
+Categories=Network;FileTransfer;
+Keywords=LAN;share;file;transfer;局域网;共享;传文件;
+StartupNotify=true
